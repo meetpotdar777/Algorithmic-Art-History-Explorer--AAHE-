@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Algorithmic Art History Explorer (AAHE)</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f0f2f5;
+            color: #333;
+            margin: 20px;
+        }
+        h1 { color: #2c3e50; }
+        .container {
+            display: flex;
+            gap: 20px;
+            width: 90%;
+            max-width: 1200px;
+            margin-top: 20px;
+        }
+        .controls, .info-panel {
+            flex: 1;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .controls { flex: 0.3; min-width: 250px; }
+        .canvas-area {
+            flex: 0.7;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        canvas {
+            border: 2px solid #ccc;
+            background-color: #eee;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-top: 10px;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #555;
+        }
+        input[type="range"] {
+            width: 100%;
+            -webkit-appearance: none;
+            height: 8px;
+            background: #ddd;
+            border-radius: 5px;
+            outline: none;
+            opacity: 0.7;
+            transition: opacity .2s;
+        }
+        input[type="range"]:hover { opacity: 1; }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #3498db;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #3498db;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        select {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            background-color: #f9f9f9;
+        }
+        button {
+            background-color: #28a745;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            margin-top: 15px;
+            width: 100%;
+        }
+        button:hover {
+            background-color: #218838;
+        }
+        .info-panel h3 { margin-top: 0; color: #34495e; }
+        .info-panel p { line-height: 1.5; color: #666; }
+    </style>
+</head>
+<body>
+
+    <h1>Algorithmic Art History Explorer (AAHE)</h1>
+
+    <div class="container">
+        <div class="controls">
+            <h2>Style Controls</h2>
+            <label for="style-select">Select Base Style:</label>
+            <select id="style-select" onchange="loadStyleParameters()">
+                <option value="impressionism">Impressionism</option>
+                <option value="cubism">Cubism (Abstract)</option>
+                <option value="pointillism">Pointillism</option>
+            </select>
+
+            <div id="style-parameters">
+                <p>Select a style to see its parameters.</p>
+            </div>
+            
+            <label for="blend-style-select">Blend with:</label>
+            <select id="blend-style-select" onchange="drawArt()">
+                <option value="none">None</option>
+                <option value="cubism">Cubism (Abstract)</option>
+                <option value="pointillism">Pointillism</option>
+            </select>
+            <label for="blend-factor">Blend Factor (0-100%): <span id="blend-value">0</span>%</label>
+            <input type="range" id="blend-factor" min="0" max="100" value="0" oninput="document.getElementById('blend-value').textContent=this.value; drawArt()">
+            
+            <button onclick="drawArt()">Generate Art</button>
+        </div>
+
+        <div class="canvas-area">
+            <canvas id="artCanvas" width="600" height="400"></canvas>
+            <div id="art-info" class="info-panel">
+                <h3>Current Style Info</h3>
+                <p id="style-description">Select an art style and generate to see its historical context and algorithmic principles.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('artCanvas');
+        const ctx = canvas.getContext('2d');
+        const styleSelect = document.getElementById('style-select');
+        const blendStyleSelect = document.getElementById('blend-style-select');
+        const blendFactorSlider = document.getElementById('blend-factor');
+        const styleParametersDiv = document.getElementById('style-parameters');
+        const styleDescriptionElem = document.getElementById('style-description');
+
+        // --- ART STYLE DEFINITIONS (SAPE - Style Abstraction & Parameterization Engine) ---
+        // Each style is a function that draws on the canvas based on its parameters.
+        // It also defines its default parameters and a description.
+        const artStyles = {
+            impressionism: {
+                name: "Impressionism",
+                description: "Focuses on capturing the fleeting moment, light, and atmosphere with visible, loose brushstrokes. Originated in 19th-century France. Algorithmic principles involve random variations in color, soft edges, and textured strokes.",
+                parameters: {
+                    brush_size: { min: 5, max: 50, value: 20, label: "Brush Size" },
+                    color_variance: { min: 0, max: 100, value: 50, label: "Color Variance" }
+                },
+                draw: function(params, base_shape) {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    const { brush_size, color_variance } = params;
+                    const centerX = canvas.width / 2;
+                    const centerY = canvas.height / 2;
+
+                    // Simulate a simple base scene (e.g., a circle)
+                    for (let i = 0; i < 200; i++) {
+                        const angle = Math.random() * Math.PI * 2;
+                        const radius = Math.random() * 150 + 50;
+                        const x = centerX + Math.cos(angle) * radius + (Math.random() - 0.5) * 50;
+                        const y = centerY + Math.sin(angle) * radius + (Math.random() - 0.5) * 50;
+                        
+                        ctx.beginPath();
+                        ctx.arc(x, y, brush_size / 2 + Math.random() * 5, 0, Math.PI * 2);
+                        
+                        const r = Math.floor(150 + (Math.random() - 0.5) * color_variance);
+                        const g = Math.floor(100 + (Math.random() - 0.5) * color_variance);
+                        const b = Math.floor(50 + (Math.random() - 0.5) * color_variance);
+                        ctx.fillStyle = `rgb(${r},${g},${b}, 0.6)`;
+                        ctx.fill();
+                    }
+                }
+            },
+            cubism: {
+                name: "Cubism (Abstract)",
+                description: "Revolutionized European painting and sculpture in the early 20th century. Objects are analyzed, broken up and reassembled in an abstracted form, viewing multiple viewpoints simultaneously. Algorithmic principles include fragmentation, geometric primitives, and shifted perspectives.",
+                parameters: {
+                    fragmentation_level: { min: 1, max: 10, value: 5, label: "Fragmentation" },
+                    angularity: { min: 0, max: 100, value: 70, label: "Angularity" }
+                },
+                draw: function(params, base_shape) {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    const { fragmentation_level, angularity } = params;
+                    const centerX = canvas.width / 2;
+                    const centerY = canvas.height / 2;
+
+                    for (let i = 0; i < fragmentation_level * 10; i++) {
+                        ctx.beginPath();
+                        const num_sides = Math.max(3, Math.floor(3 + Math.random() * (angularity / 20)));
+                        const size = Math.random() * 80 + 20;
+                        const startX = Math.random() * canvas.width;
+                        const startY = Math.random() * canvas.height;
+                        
+                        for (let j = 0; j < num_sides; j++) {
+                            const angle = (j / num_sides) * Math.PI * 2 + Math.random() * 0.5;
+                            const x = startX + Math.cos(angle) * size;
+                            const y = startY + Math.sin(angle) * size;
+                            if (j === 0) ctx.moveTo(x, y);
+                            else ctx.lineTo(x, y);
+                        }
+                        ctx.closePath();
+                        
+                        const r = Math.floor(50 + Math.random() * 150);
+                        const g = Math.floor(50 + Math.random() * 100);
+                        const b = Math.floor(50 + Math.random() * 200);
+                        ctx.fillStyle = `rgb(${r},${g},${b}, 0.8)`;
+                        ctx.fill();
+                        ctx.strokeStyle = `rgb(${r-20},${g-20},${b-20})`;
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+                    }
+                }
+            },
+            pointillism: {
+                name: "Pointillism",
+                description: "A technique of painting in which small, distinct dots of color are applied in patterns to form an image. Developed by Georges Seurat and Paul Signac in the mid-1880s. Algorithmic principles involve precise placement of colored dots, color mixing via optical illusion, and density control.",
+                parameters: {
+                    dot_size: { min: 1, max: 10, value: 3, label: "Dot Size" },
+                    dot_density: { min: 1, max: 100, value: 50, label: "Dot Density" }
+                },
+                draw: function(params, base_shape) {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    const { dot_size, dot_density } = params;
+                    
+                    for (let i = 0; i < dot_density * 200; i++) {
+                        const x = Math.random() * canvas.width;
+                        const y = Math.random() * canvas.height;
+                        
+                        ctx.beginPath();
+                        ctx.arc(x, y, dot_size / 2 + Math.random() * (dot_size / 2), 0, Math.PI * 2);
+                        
+                        const r = Math.floor(Math.random() * 255);
+                        const g = Math.floor(Math.random() * 255);
+                        const b = Math.floor(Math.random() * 255);
+                        ctx.fillStyle = `rgb(${r},${g},${b})`;
+                        ctx.fill();
+                    }
+                }
+            }
+        };
+
+        let currentParams = {}; // Stores the active parameters for the current style
+
+        function loadStyleParameters() {
+            const selectedStyleName = styleSelect.value;
+            const styleDefinition = artStyles[selectedStyleName];
+
+            styleParametersDiv.innerHTML = ''; // Clear previous parameters
+            currentParams = {}; // Reset current parameters
+
+            if (styleDefinition && styleDefinition.parameters) {
+                for (const paramKey in styleDefinition.parameters) {
+                    const paramDef = styleDefinition.parameters[paramKey];
+                    currentParams[paramKey] = paramDef.value; // Set initial value
+
+                    const labelElem = document.createElement('label');
+                    labelElem.htmlFor = paramKey;
+                    labelElem.textContent = `${paramDef.label}: `;
+                    
+                    const valueSpan = document.createElement('span');
+                    valueSpan.id = `${paramKey}-value`;
+                    valueSpan.textContent = paramDef.value;
+                    labelElem.appendChild(valueSpan);
+
+                    const sliderElem = document.createElement('input');
+                    sliderElem.type = 'range';
+                    sliderElem.id = paramKey;
+                    sliderElem.min = paramDef.min;
+                    sliderElem.max = paramDef.max;
+                    sliderElem.value = paramDef.value;
+                    sliderElem.oninput = (event) => {
+                        currentParams[paramKey] = parseFloat(event.target.value);
+                        valueSpan.textContent = event.target.value;
+                        drawArt(); // Redraw on parameter change
+                    };
+
+                    styleParametersDiv.appendChild(labelElem);
+                    styleParametersDiv.appendChild(sliderElem);
+                }
+            }
+            updateStyleInfo(selectedStyleName);
+            drawArt(); // Initial draw for the selected style
+        }
+
+        function updateStyleInfo(styleName) {
+            const style = artStyles[styleName];
+            styleDescriptionElem.innerHTML = `<h3>${style.name}</h3><p>${style.description}</p>`;
+        }
+
+        function drawArt() {
+            const selectedStyleName = styleSelect.value;
+            const blendStyleName = blendStyleSelect.value;
+            const blendFactor = parseFloat(blendFactorSlider.value) / 100; // 0 to 1
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height); // Clear canvas
+
+            if (blendStyleName !== 'none' && blendFactor > 0) {
+                // --- Generative Blending Logic (Simplified) ---
+                const baseStyle = artStyles[selectedStyleName];
+                const blendedStyle = artStyles[blendStyleName];
+
+                // Create interpolated parameters
+                const interpolatedParams = {};
+                for (const paramKey in baseStyle.parameters) {
+                    const baseVal = baseStyle.parameters[paramKey].value;
+                    const blendVal = blendedStyle.parameters[paramKey] ? blendedStyle.parameters[paramKey].value : baseVal; // Use base if no blend param
+                    interpolatedParams[paramKey] = baseVal * (1 - blendFactor) + blendVal * blendFactor;
+                }
+                
+                // For simplicity, we'll draw both styles, with one fading in/out
+                // A more advanced blending would involve merging the drawing primitives or transformations.
+
+                // Draw the base style (e.g., more prominent if blendFactor is low)
+                ctx.globalAlpha = 1 - blendFactor;
+                baseStyle.draw(currentParams); // Use current user-tuned parameters for base
+                
+                // Draw the blended style (e.g., more prominent if blendFactor is high)
+                ctx.globalAlpha = blendFactor;
+                blendedStyle.draw(interpolatedParams); // Use interpolated parameters for blended
+                ctx.globalAlpha = 1.0; // Reset alpha
+            } else {
+                // No blending, just draw the selected style
+                const style = artStyles[selectedStyleName];
+                if (style) {
+                    style.draw(currentParams);
+                }
+            }
+        }
+
+        // Initial load
+        loadStyleParameters();
+    </script>
+
+</body>
+</html>
